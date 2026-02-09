@@ -11,6 +11,8 @@ export interface Task {
     priority: TaskPriority;
     tags: string[];
     createdAt: number;
+    dueDate?: number;
+    projectId?: string; // Tag-like project grouping
     hasDependency?: boolean;
     dependencies?: string[]; // Array of Task IDs this task depends on
     isBlocked?: boolean;

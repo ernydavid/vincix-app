@@ -16,6 +16,9 @@ interface TaskState {
     activeTaskId: string | null;
     setActiveTask: (id: string | null) => void;
     bringToFront: (id: string) => void;
+    
+    energyMode: boolean;
+    toggleEnergyMode: () => void;
 }
 
 export const useTaskStore = create<TaskState>((set) => ({
@@ -41,4 +44,8 @@ export const useTaskStore = create<TaskState>((set) => ({
             tasks: state.tasks.map(t => t.id === id ? { ...t, zIndex: maxZ + 1 } : t)
         };
     }),
+
+    // Energy Mode
+    energyMode: false,
+    toggleEnergyMode: () => set((state) => ({ energyMode: !state.energyMode })),
 }));

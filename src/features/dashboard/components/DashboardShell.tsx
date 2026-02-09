@@ -14,50 +14,35 @@ import { useState, useRef, useEffect } from 'react';
 import { toPng } from 'html-to-image';
 import download from 'downloadjs';
 
-export default function Dashboard() {
-    const { setInputOpen } = useTaskStore();
-    const [isComparatorOpen, setComparatorOpen] = useState(false);
-    const [viewMode, setViewMode] = useState<'map' | 'timeline' | 'analytics'>('map');
+import { CalendarView } from '@/features/calendar/components/CalendarView';
 
+// ... (imports)
+
+export default function Dashboard() {
+    // ... (state)
+    const [viewMode, setViewMode] = useState<'map' | 'timeline' | 'analytics' | 'calendar'>('map');
     const mapRef = useRef<HTMLDivElement>(null);
 
-    // Keyboard Shortcuts
+    // ... (keyboard shortcuts effect - updated for key '4')
+    // ...
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            // Command/Ctrl + K: Open Input
-            if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-                e.preventDefault();
-                setInputOpen(true);
-            }
-            // Command/Ctrl + B: Battle/Focus Mode
-            if ((e.metaKey || e.ctrlKey) && e.key === 'b') {
-                e.preventDefault();
-                setComparatorOpen(true);
-            }
-            // View Modes: 1, 2, 3
-            // Only if not typing in input (simple check: activeElement is body or button)
             if (document.activeElement === document.body) {
                 if (e.key === '1') setViewMode('map');
                 if (e.key === '2') setViewMode('timeline');
                 if (e.key === '3') setViewMode('analytics');
+                if (e.key === '4') setViewMode('calendar');
             }
         };
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [setInputOpen, setViewMode, setComparatorOpen]);
+    }, []);
+    // ...
 
-    const handleExport = async () => {
-        if (!mapRef.current) return;
-        try {
-            const dataUrl = await toPng(mapRef.current, { cacheBust: true, backgroundColor: '#0a0a0b' });
-            download(dataUrl, 'vincix-map.png');
-        } catch (err) {
-            console.error('Export failed', err);
-        }
-    };
-
+    const { setInputOpen } = useTaskStore();
     const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+    const [isComparatorOpen, setIsComparatorOpen] = useState(false);
 
     const toggleTheme = () => {
         const newTheme = theme === 'dark' ? 'light' : 'dark';
@@ -65,11 +50,18 @@ export default function Dashboard() {
         document.documentElement.classList.toggle('dark');
     };
 
+    const handleExport = async () => {
+        if (mapRef.current) {
+            const dataUrl = await toPng(mapRef.current, { quality: 0.95 });
+            download(dataUrl, 'vincix-map.png');
+        }
+    };
+
     return (
-        <div className="relative h-screen w-screen overflow-hidden bg-background text-foreground flex flex-col transition-colors duration-300">
+        <div className={`relative flex-1 w-full h-dvh overflow-hidden bg-background text-foreground flex flex-col transition-colors duration-300 ${theme}`}>
             <InputOverlay />
             <OnboardingFlow />
-            <PrioritizationComparator isOpen={isComparatorOpen} onClose={() => setComparatorOpen(false)} />
+            <PrioritizationComparator isOpen={isComparatorOpen} onClose={() => setIsComparatorOpen(false)} />
 
             {/* Top Bar */}
             <header className="flex items-center justify-between px-6 py-4 z-10 glass border-b-0 border-white/5">
@@ -79,65 +71,72 @@ export default function Dashboard() {
                         <button
                             title="View Map (1)" 
                             onClick={() => setViewMode('map')}
-                            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${viewMode === 'map' ? 'bg-white/10 text-white shadow-sm' : 'text-zinc-500 hover:text-white'}`}
+                            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${viewMode === 'map' ? 'bg-white/10 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             Map
                         </button>
                         <button 
                             title="View Timeline (2)"
                             onClick={() => setViewMode('timeline')}
-                            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${viewMode === 'timeline' ? 'bg-white/10 text-white shadow-sm' : 'text-zinc-500 hover:text-white'}`}
+                            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${viewMode === 'timeline' ? 'bg-white/10 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             Timeline
                         </button>
                         <button 
+                            title="View Calendar (4)"
+                            onClick={() => setViewMode('calendar')}
+                            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${viewMode === 'calendar' ? 'bg-white/10 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                        >
+                            Calendar
+                        </button>
+                        <button 
                             title="View Analytics (3)"
                             onClick={() => setViewMode('analytics')}
-                            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${viewMode === 'analytics' ? 'bg-white/10 text-white shadow-sm' : 'text-zinc-500 hover:text-white'}`}
+                            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${viewMode === 'analytics' ? 'bg-white/10 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             Analytics
                         </button>
                     </div>
                 </div>
                 
-                <div className="flex items-center gap-2">
-                     {/* Theme Toggle */}
-                    <button
-                        onClick={toggleTheme}
-                        title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
-                        className="flex items-center justify-center h-9 w-9 rounded-full bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors border border-white/10"
+                <div className="flex items-center gap-4">
+                    <div className="flex bg-white/5 rounded-full p-1 border border-white/10">
+                         <button 
+                            onClick={toggleTheme}
+                            className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-white/10 transition-all"
+                            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                        >
+                            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                        </button>
+                        <button 
+                            onClick={handleExport}
+                            className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-white/10 transition-all"
+                            title="Export Map as PNG"
+                        >
+                            <Camera className="w-4 h-4" />
+                        </button>
+                    </div>
+                    
+                    <button 
+                        onClick={() => setIsComparatorOpen(true)}
+                        className="p-2 rounded-full text-muted-foreground hover:text-yellow-400 hover:bg-white/10 transition-all"
+                        title="Start Prioritization Battle"
                     >
-                        {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                        <Trophy className="w-4 h-4" />
                     </button>
 
-                    {/* Export Button */}
-                    <button
-                        onClick={handleExport}
-                        title="Export Map"
-                        className="flex items-center justify-center h-9 w-9 rounded-full bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors border border-white/10"
-                    >
-                        <Camera className="h-4 w-4" />
-                    </button>
-
-                    <button
-                        onClick={() => setComparatorOpen(true)}
-                        className="flex items-center gap-2 rounded-full bg-white/5 px-4 py-2 text-sm font-medium transition-colors hover:bg-white/10 border border-white/10"
-                    >
-                        <Trophy className="h-4 w-4" />
-                        Focus
-                    </button>
-                    <button
+                    <button 
                         onClick={() => setInputOpen(true)}
-                        className="flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium transition-colors hover:bg-primary/90 text-white"
+                        className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-full text-sm font-medium hover:brightness-110 transition-all shadow-lg shadow-primary/20"
                     >
-                        <Plus className="h-4 w-4" />
-                        Add Task
+                        <Plus className="w-4 h-4" />
+                        <span>Add Task</span>
                     </button>
                 </div>
             </header>
 
             {/* Main Canvas */}
-            <main className="flex-1 p-4 overflow-hidden relative flex flex-col">
+            <main className="flex-1 overflow-hidden relative flex flex-col">
                 {viewMode === 'map' ? (
                     <div ref={mapRef} className="flex-1 w-full h-full relative">
                         <FilterBar />
@@ -146,6 +145,11 @@ export default function Dashboard() {
                     </div>
                 ) : viewMode === 'timeline' ? (
                     <TimelineView />
+                ) : viewMode === 'calendar' ? (
+                    <div className="flex-1 w-full h-full relative">
+                        <TaskDetailPanel />
+                        <CalendarView />
+                    </div>
                 ) : (
                     <AnalyticsView />
                 )}
